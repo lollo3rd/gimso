@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Come costruire un punteggio di regime di mercato 0–100 con gli Z-score (esempio passo passo) — GIMSO</title>
+<meta name="description" content="Ogni settimana si legge che i mercati sono &quot;nervosi&quot;, &quot;euforici&quot; o &quot;in attesa della Fed&quot;. Sono aggettivi, non misure. Se lavori con i dati, prima o poi ti…">
+<link rel="canonical" href="https://lollo3rd.github.io/gimso/articles/come-costruire-un-punteggio-di-regime-di-mercato-0100-con-gli-z-score.html">
+<style>body{margin:0;background:#F5F2E9;color:#142F34;font:18px/1.65 system-ui,-apple-system,'Segoe UI',sans-serif}main{max-width:700px;margin:0 auto;padding:32px 16px 64px}header a{color:#142F34;font-weight:800;text-decoration:none;letter-spacing:.04em}h1{font-size:1.9rem;line-height:1.2;margin:24px 0 6px}h2{font-size:1.3rem;margin:32px 0 8px}h3,h4{font-size:1.1rem;margin:24px 0 6px}a{color:#176A61}.muted{color:#52686A;font-size:.92rem}code{background:#E8E4D8;padding:1px 4px;border-radius:4px}li{margin:4px 0}footer{margin-top:48px;border-top:1px solid #D5DFDA;padding-top:12px}.table{overflow-x:auto}table{border-collapse:collapse;font-size:.95rem;margin:12px 0}th,td{border-bottom:1px solid #D5DFDA;padding:6px 10px;text-align:left}th{background:#E8E4D8}</style>
+</head>
+<body>
+<main>
+<header><a href="https://lollo3rd.github.io/gimso/">GIMSO</a></header>
+<h1>Come costruire un punteggio di regime di mercato 0–100 con gli Z-score (esempio passo passo)</h1>
+<p class="muted">November 30, 2026</p>
+<p>Ogni settimana si legge che i mercati sono "nervosi", "euforici" o "in attesa della Fed". Sono aggettivi, non misure. Se lavori con i dati, prima o poi ti fai la domanda giusta: <strong>posso riassumere in un solo numero, sempre calcolato allo stesso modo, in che regime si trova il mercato?</strong></p>
+<p>Sì, e il metodo più semplice e solido parte dallo <strong>Z-score</strong>. In questa guida costruiamo da zero un punteggio composito da 0 a 100 che mette insieme momentum azionario, volatilità e quadro macro. I numeri dell'esempio sono <strong>inventati a scopo didattico</strong>: servono a mostrare i calcoli, non a descrivere il mercato di oggi. Alla fine trovi gli errori più comuni e un breve snippet in Python.</p>
+<p>&gt; Nota: questo articolo è materiale educativo di informazione finanziaria generale. Non è consulenza né una raccomandazione a comprare o vendere alcunché.</p>
+<h3>1. Perché serve lo Z-score</h3>
+<p>Gli indicatori di mercato parlano lingue diverse. Un rendimento a 3 mesi è in percentuale, il VIX è in punti di volatilità implicita, la pendenza della curva dei rendimenti è in punti percentuali, lo spread BTP-Bund è in punti base. Non puoi sommarli così come sono.</p>
+<p>Lo Z-score li traduce tutti nella stessa unità: <strong>quante deviazioni standard il valore di oggi si discosta dalla sua media storica</strong>.</p>
+<p>```<br>z = (valore attuale − media storica) / deviazione standard storica<br>```</p>
+<ul><li>z = 0 → il dato è esattamente nella sua norma;</li><li>z = +1 → è una deviazione standard sopra la norma;</li><li>z = −2 → è un valore insolitamente basso, che si vede di rado.</li></ul>
+<p>Il vantaggio non è solo tecnico. Uno Z-score ti dice anche <strong>quanto è insolito</strong> un dato <em>per quello strumento</em>. Un rendimento trimestrale del +6% può essere ordinario per il Nasdaq 100 e notevole per un indice meno volatile: lo Z-score tiene conto di questa differenza.</p>
+<h3>2. Scegliere i tre pilastri</h3>
+<p>Un buon punteggio di regime ha pochi ingredienti, scelti perché misurano cose diverse:</p>
+<div class="table"><table><thead><tr><th>Pilastro</th><th>Cosa misura</th><th>Esempi di input</th></tr></thead><tbody><tr><td><strong>Momentum</strong></td><td>Direzione e forza dei prezzi</td><td>Rendimento a 3 o 12 mesi di più indici</td></tr><tr><td><strong>Volatilità</strong></td><td>Livello di stress e incertezza</td><td>VIX, volatilità realizzata a 20 giorni</td></tr><tr><td><strong>Macro</strong></td><td>Contesto di tassi e credito</td><td>Pendenza della curva 10 anni − 2 anni, spread BTP-Bund</td></tr></tbody></table></div>
+<p>Una regola che evita molti guai: <strong>ogni input deve avere un verso chiaro</strong>. Decidi prima se un valore alto è "buono" (risk-on) o "cattivo" (risk-off) e, se è cattivo, inverti il segno dello Z-score. Volatilità alta e spread larghi sono segnali di stress, quindi entrano con il segno meno.</p>
+<h3>3. Esempio passo passo</h3>
+<h4>Pilastro momentum</h4>
+<p>Usiamo il rendimento a 3 mesi di tre indici ipotetici A, B e C. Per ciascuno conosciamo media e deviazione standard dei rendimenti trimestrali su una finestra storica (per esempio 10 anni).</p>
+<div class="table"><table><thead><tr><th>Indice</th><th>Rendimento 3 mesi</th><th>Media storica</th><th>Dev. standard</th><th>Z-score</th></tr></thead><tbody><tr><td>A</td><td>+6,0%</td><td>+2,0%</td><td>5,0%</td><td>(6 − 2) / 5 = <strong>+0,80</strong></td></tr><tr><td>B</td><td>+1,0%</td><td>+1,5%</td><td>7,0%</td><td>(1 − 1,5) / 7 = <strong>−0,07</strong></td></tr><tr><td>C</td><td>−4,0%</td><td>+1,0%</td><td>8,0%</td><td>(−4 − 1) / 8 = <strong>−0,63</strong></td></tr></tbody></table></div>
+<p>Media del pilastro: (0,80 − 0,07 − 0,63) / 3 ≈ <strong>+0,03</strong>. Un indice forte, uno neutro e uno debole: nel complesso il momentum è quasi neutro. Guardando solo l'indice A avresti visto un mercato in salute; il punteggio ti costringe a guardare l'insieme.</p>
+<h4>Pilastro volatilità</h4>
+<p>Prima un dettaglio pratico. La volatilità realizzata si annualizza moltiplicando la deviazione standard dei rendimenti giornalieri per √252 (i giorni di borsa in un anno). Se negli ultimi 20 giorni la deviazione standard giornaliera è 1,1%:</p>
+<p>```<br>1,1% × √252 ≈ 1,1% × 15,87 ≈ 17,5%<br>```</p>
+<div class="table"><table><thead><tr><th>Input</th><th>Valore</th><th>Media</th><th>Dev. standard</th><th>Z-score</th><th>Z con segno invertito</th></tr></thead><tbody><tr><td>VIX</td><td>22</td><td>19,5</td><td>7</td><td>+0,36</td><td><strong>−0,36</strong></td></tr><tr><td>Vol. realizzata 20 gg</td><td>17,5%</td><td>15%</td><td>5%</td><td>+0,50</td><td><strong>−0,50</strong></td></tr></tbody></table></div>
+<p>Media del pilastro: (−0,36 − 0,50) / 2 ≈ <strong>−0,43</strong>. La volatilità è sopra la norma: un segnale di cautela.</p>
+<h4>Pilastro macro</h4>
+<div class="table"><table><thead><tr><th>Input</th><th>Valore</th><th>Media</th><th>Dev. standard</th><th>Z-score</th><th>Verso</th><th>Z usato</th></tr></thead><tbody><tr><td>Curva 10a − 2a</td><td>+0,30 pp</td><td>+1,00 pp</td><td>0,90 pp</td><td>−0,78</td><td>più ripida = meglio</td><td><strong>−0,78</strong></td></tr><tr><td>Spread BTP-Bund</td><td>120 pb</td><td>160 pb</td><td>50 pb</td><td>−0,80</td><td>più stretto = meglio (invertito)</td><td><strong>+0,80</strong></td></tr></tbody></table></div>
+<p>Media del pilastro: (−0,78 + 0,80) / 2 ≈ <strong>+0,01</strong>. Due segnali opposti che si compensano: curva piatta, ma credito periferico tranquillo.</p>
+<h4>Combinare i pilastri</h4>
+<p>Scegliamo dei pesi. Qui, a scopo illustrativo, momentum 40%, volatilità 30%, macro 30%:</p>
+<p>```<br>z composito = 0,40 × (+0,035) + 0,30 × (−0,429) + 0,30 × (+0,011)<br>= 0,014 − 0,129 + 0,003<br>≈ −0,11<br>```</p>
+<h4>Portarlo su una scala 0–100</h4>
+<p>Uno Z-score di −0,11 non dice molto a chi lo legge. Il modo più pulito per trasformarlo in un numero da 0 a 100 è passarlo per la <strong>funzione di ripartizione della normale standard</strong> (Φ), cioè la funzione <code>NORM.S.DIST(z; VERO)</code> di Excel:</p>
+<p>```<br>punteggio = 100 × Φ(−0,11) ≈ 100 × 0,456 ≈ 46<br>```</p>
+<p>Questa trasformazione ha due pregi: 50 corrisponde esattamente alla "norma storica" e i valori estremi si comprimono verso 0 e 100 senza mai superarli, quindi un singolo dato anomalo non fa esplodere la scala.</p>
+<h4>Tradurre il numero in un regime</h4>
+<p>Ultimo passo: delle fasce leggibili. Anche queste sono una scelta, e conviene fissarle <strong>prima</strong> di guardare i risultati:</p>
+<div class="table"><table><thead><tr><th>Punteggio</th><th>Regime</th></tr></thead><tbody><tr><td>0–30</td><td>Risk-off</td></tr><tr><td>30–45</td><td>Prudente</td></tr><tr><td>45–55</td><td>Neutrale</td></tr><tr><td>55–70</td><td>Costruttivo</td></tr><tr><td>70–100</td><td>Risk-on</td></tr></tbody></table></div>
+<p>Il nostro 46 cade in <strong>Neutrale</strong>, appena sopra il confine con Prudente.</p>
+<h4>Quanto pesa uno shock di volatilità?</h4>
+<p>Lasciamo tutto invariato tranne la volatilità: VIX a 30 e volatilità realizzata al 28%. Gli Z-score invertiti diventano −1,50 e −2,60, il pilastro volatilità scende a −2,05 e il composito a circa −0,60.</p>
+<p>```<br>punteggio = 100 × Φ(−0,60) ≈ 27  →  Risk-off<br>```</p>
+<p>Un solo pilastro ha spostato il regime di due fasce. È esattamente il tipo di sensibilità che devi conoscere del tuo modello prima di fidarti delle sue letture.</p>
+<h3>4. Gli errori che rovinano un punteggio di regime</h3>
+<p><strong>1. Look-ahead bias.</strong> Se ricostruisci la storia usando dati macro come li vedi oggi, stai barando: l'inflazione (CPI) esce settimane dopo il mese di riferimento e a volte viene rivista. Per i test storici usa le date di pubblicazione o le serie "vintage" (ALFRED, l'archivio storico di FRED).</p>
+<p><strong>2. Finestra storica scelta a posteriori.</strong> Media e deviazione standard dipendono dal periodo. Una finestra di 3 anni reagisce in fretta ma "normalizza" in fretta anche le crisi; una di 20 anni è stabile ma include contesti di tassi molto diversi. Scegline una, scrivi perché, e non cambiarla quando il risultato non ti piace.</p>
+<p><strong>3. Contare due volte la stessa informazione.</strong> VIX e volatilità realizzata sono molto correlati, così come diversi indici azionari tra loro. Se metti cinque misure di volatilità e una sola di macro, il punteggio diventa un indice di volatilità travestito. Controlla la matrice di correlazione degli input.</p>
+<p><strong>4. Z-score estremi non limitati.</strong> In una crisi uno Z-score può arrivare a −6 e dominare tutto il resto. Una soluzione comune è limitarlo (<em>winsorizzare</em>) tra −3 e +3 prima di fare le medie.</p>
+<p><strong>5. Media di Z-score ≠ Z-score.</strong> La media di più Z-score ha una varianza minore di 1 se gli input non sono perfettamente correlati, quindi il composito tende a stare vicino a 50. Se vuoi che le fasce abbiano lo stesso significato nel tempo, puoi ri-standardizzare il composito sulla sua stessa storia.</p>
+<p><strong>6. Nessun track record.</strong> Un punteggio che non viene confrontato con ciò che è successo dopo è un'opinione con dei decimali. Registra ogni lettura con data e valore, <strong>comprese quelle sbagliate</strong>, e rileggile a distanza di mesi.</p>
+<h3>5. Lo stesso calcolo in Python</h3>
+<p>Uno schema minimo con pandas, partendo da un DataFrame <code>df</code> con una colonna per input, indicizzato per data:</p>
+<p>```python<br>import pandas as pd<br>from scipy.stats import norm</p>
+<p>WINDOW = 252 * 10  # circa 10 anni di sedute</p>
+<p>def rolling_z(s: pd.Series, window: int = WINDOW) -&gt; pd.Series:<br>mean = s.rolling(window, min_periods=window // 2).mean()<br>std = s.rolling(window, min_periods=window // 2).std()<br>return ((s - mean) / std).clip(-3, 3)</p>
+<p>z = df.apply(rolling_z)</p>
+<h2>verso: +1 se un valore alto è risk-on, -1 se è risk-off</h2>
+<p>sign = {"ret3m_A": 1, "ret3m_B": 1, "ret3m_C": 1,<br>"vix": -1, "rvol20": -1,<br>"curve_10y2y": 1, "btp_bund": -1}<br>z = z * pd.Series(sign)</p>
+<p>pillars = pd.DataFrame({<br>"momentum": z[["ret3m_A", "ret3m_B", "ret3m_C"]].mean(axis=1),<br>"volatility": z[["vix", "rvol20"]].mean(axis=1),<br>"macro": z[["curve_10y2y", "btp_bund"]].mean(axis=1),<br>})<br>weights = pd.Series({"momentum": 0.4, "volatility": 0.3, "macro": 0.3})</p>
+<p>composite = (pillars * weights).sum(axis=1)<br>score = 100 * norm.cdf(composite)<br>```</p>
+<p>Media e deviazione standard sono <em>rolling</em>: in ogni data usano solo i dati disponibili fino a quel giorno, che è il primo passo contro il look-ahead bias (per i dati macro servono comunque le date di pubblicazione).</p>
+<h3>6. Cosa fare con il punteggio</h3>
+<p>Un punteggio di regime non dice cosa comprare né quando. È un <strong>termometro</strong>: serve a sostituire l'impressione della settimana con una misura stabile, a notare quando il quadro cambia davvero e a capire <em>quale</em> pilastro lo sta spostando. Il valore sta nella costanza: stesso metodo, stessa data, ogni settimana, con lo storico delle letture sotto gli occhi.</p>
+<p>Se vuoi questa lettura già pronta senza mantenere dati e codice, <a href="https://folioquill.app">FolioQuill</a> è una market review quantitativa settimanale (IT/EN) che ogni lunedì riassume momentum su cinque indici, volatilità e macro in un Composite Score 0–100 con il regime di mercato, cosa è cambiato rispetto alla settimana prima e un track record pubblico dei segnali, anche di quelli sbagliati. La sua metodologia è propria e non coincide con l'esempio didattico di questo articolo. Sul sito trovi un <a href="https://folioquill.app">report di esempio</a> prima di decidere.</p>
+<p>---</p>
+<p><em>Informazione finanziaria generale a scopo educativo. Non costituisce consulenza, raccomandazione personalizzata né sollecitazione all'investimento ai sensi del D.Lgs. 58/1998 / MiFID II. I numeri degli esempi sono ipotetici.</em></p>
+<footer class="muted"><a href="https://lollo3rd.github.io/gimso/privacy.html">Privacy</a></footer>
+</main>
+</body>
+</html>

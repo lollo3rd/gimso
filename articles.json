@@ -26,5 +26,12 @@
   "description": "Quasi ogni corso di laurea italiano ha un regolamento per la stesura della tesi: spesso un PDF di una o due pagine, scritto pensando a Word, che dice cose…",
   "date": "2026-11-27",
   "url": "https://lollo3rd.github.io/gimso/articles/margini-interlinea-e-frontespizio-della-tesi-in-latex-dal-regolamento.html"
+ },
+ {
+  "slug": "come-costruire-un-punteggio-di-regime-di-mercato-0100-con-gli-z-score",
+  "title": "Come costruire un punteggio di regime di mercato 0–100 con gli Z-score (esempio passo passo)",
+  "description": "Ogni settimana si legge che i mercati sono \"nervosi\", \"euforici\" o \"in attesa della Fed\". Sono aggettivi, non misure. Se lavori con i dati, prima o poi ti…",
+  "date": "2026-11-30",
+  "url": "https://lollo3rd.github.io/gimso/articles/come-costruire-un-punteggio-di-regime-di-mercato-0100-con-gli-z-score.html"
  }
 ]
