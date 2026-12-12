@@ -68,5 +68,12 @@
   "description": "Most tutorials on the efficient frontier stop at the theory, or hand you a finished chart without showing the cells behind it. This one goes the other way…",
   "date": "2026-12-12",
   "url": "https://lollo3rd.github.io/gimso/articles/how-to-build-an-efficient-frontier-in-excel-with-solver-a-worked-3.html"
+ },
+ {
+  "slug": "come-si-calcola-il-prezzo-di-un-opzione-call-un-esempio-numerico-dalla",
+  "title": "Come si calcola il prezzo di un'opzione call: un esempio numerico dalla replica a Black–Scholes",
+  "description": "Se cerchi «come si calcola il prezzo di un'opzione», di solito trovi due cose. O una metafora («un'opzione è come un'assicurazione») che non ti dice da do…",
+  "date": "2026-12-12",
+  "url": "https://lollo3rd.github.io/gimso/articles/come-si-calcola-il-prezzo-di-un-opzione-call-un-esempio-numerico-dalla.html"
  }
 ]

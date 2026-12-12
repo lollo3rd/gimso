@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Come si calcola il prezzo di un&#x27;opzione call: un esempio numerico dalla replica a Black–Scholes — GIMSO</title>
+<meta name="description" content="Se cerchi «come si calcola il prezzo di un&#x27;opzione», di solito trovi due cose. O una metafora («un&#x27;opzione è come un&#x27;assicurazione») che non ti dice da do…">
+<link rel="canonical" href="https://lollo3rd.github.io/gimso/articles/come-si-calcola-il-prezzo-di-un-opzione-call-un-esempio-numerico-dalla.html">
+<style>body{margin:0;background:#F5F2E9;color:#142F34;font:18px/1.65 system-ui,-apple-system,'Segoe UI',sans-serif}main{max-width:700px;margin:0 auto;padding:32px 16px 64px}header a{color:#142F34;font-weight:800;text-decoration:none;letter-spacing:.04em}h1{font-size:1.9rem;line-height:1.2;margin:24px 0 6px}h2{font-size:1.3rem;margin:32px 0 8px}h3,h4{font-size:1.1rem;margin:24px 0 6px}a{color:#176A61}.muted{color:#52686A;font-size:.92rem}code{background:#E8E4D8;padding:1px 4px;border-radius:4px}li{margin:4px 0}footer{margin-top:48px;border-top:1px solid #D5DFDA;padding-top:12px}.table{overflow-x:auto}table{border-collapse:collapse;font-size:.95rem;margin:12px 0}th,td{border-bottom:1px solid #D5DFDA;padding:6px 10px;text-align:left}th{background:#E8E4D8}</style>
+</head>
+<body>
+<main>
+<header><a href="https://lollo3rd.github.io/gimso/">GIMSO</a></header>
+<h1>Come si calcola il prezzo di un&#x27;opzione call: un esempio numerico dalla replica a Black–Scholes</h1>
+<p class="muted">December 12, 2026</p>
+<p>Se cerchi «come si calcola il prezzo di un'opzione», di solito trovi due cose. O una metafora («un'opzione è come un'assicurazione») che non ti dice da dove esce il numero, oppure una pagina che parte dal moto browniano e dal lemma di Itô. In mezzo c'è una strada più semplice, ed è anche quella che ha seguito la teoria: <strong>il prezzo di un'opzione è il costo di un portafoglio che la replica</strong>.</p>
+<p>In questo articolo la percorriamo con i numeri, passo per passo. Ti servono una calcolatrice e cinque minuti. Alla fine avrai calcolato a mano il prezzo di una call con un albero a un passo, visto come lo stesso calcolo diventa la formula di Black–Scholes, e capito cosa significano i suoi pezzi.</p>
+<p><em>Nota: questo è un articolo didattico su come si forma un prezzo, non un consiglio di investimento.</em></p>
+<h3>L'idea in una riga</h3>
+<p>Una call europea dà il diritto (non l'obbligo) di comprare un'azione a un prezzo fissato K, detto <em>strike</em>, a una data futura. Se a scadenza l'azione vale S, la call paga <code>max(S − K, 0)</code>.</p>
+<p>Domanda: quanto vale oggi questo diritto? La risposta non passa da una previsione su dove andrà l'azione. Passa da una domanda diversa: <strong>quale combinazione di azioni e prestito paga esattamente quanto la call, in ogni scenario?</strong> Se esiste, la call deve costare quanto quella combinazione. Altrimenti si potrebbe comprare la più economica, vendere la più cara e intascare la differenza senza rischio.</p>
+<h3>Il caso più semplice: un anno, due esiti</h3>
+<p>Fissiamo dei numeri.</p>
+<ul><li>Prezzo dell'azione oggi: <strong>S₀ = 100 €</strong></li><li>Tra un anno l'azione vale <strong>120 €</strong> (scenario «su») oppure <strong>90 €</strong> (scenario «giù»)</li><li>Tasso privo di rischio: <strong>5% annuo</strong> (100 € prestati oggi diventano 105 € tra un anno)</li><li>Call con strike <strong>K = 100 €</strong>, scadenza tra un anno</li></ul>
+<p>A scadenza la call paga:</p>
+<div class="table"><table><thead><tr><th>Scenario</th><th>Azione</th><th>Payoff della call</th></tr></thead><tbody><tr><td>Su</td><td>120 €</td><td>20 €</td></tr><tr><td>Giù</td><td>90 €</td><td>0 €</td></tr></tbody></table></div>
+<h4>Passo 1: quante azioni servono (il delta)</h4>
+<p>Costruiamo un portafoglio con Δ azioni più un prestito. Vogliamo che la sua variazione di valore tra i due scenari sia uguale a quella della call:</p>
+<p>```<br>Δ = (20 − 0) / (120 − 90) = 20 / 30 = 0,6667<br>```</p>
+<p>Servono due terzi di azione. Questo numero, il rapporto tra quanto si muove l'opzione e quanto si muove l'azione, è il <strong>delta</strong>. Lo ritroveremo in Black–Scholes.</p>
+<h4>Passo 2: quanto prendere in prestito</h4>
+<p>Nello scenario «giù» i 0,6667 titoli valgono 0,6667 × 90 = 60 €, ma la call paga 0. Quindi dobbiamo dover restituire esattamente 60 € tra un anno. Oggi quel debito vale:</p>
+<p>```<br>prestito = 60 / 1,05 = 57,14 €<br>```</p>
+<p>Verifica nello scenario «su»: 0,6667 × 120 − 60 = 80 − 60 = 20 €. Esattamente il payoff della call.</p>
+<h4>Passo 3: il prezzo</h4>
+<p>Il portafoglio costa oggi le azioni meno il prestito:</p>
+<p>```<br>call = 0,6667 × 100 − 57,14 = 66,67 − 57,14 = 9,52 €<br>```</p>
+<p><strong>La call vale 9,52 €.</strong> Non c'è altro prezzo possibile: se il mercato la quotasse 11 €, chiunque potrebbe venderla, comprare il portafoglio replicante a 9,52 € e incassare 1,48 € senza rischio in entrambi gli scenari.</p>
+<h3>Il dettaglio che spiazza tutti: la probabilità non c'è</h3>
+<p>Rileggi i tre passi. <strong>In nessun punto abbiamo usato la probabilità che l'azione salga.</strong> Che sia il 30% o l'80%, il prezzo resta 9,52 €.</p>
+<p>È controintuitivo, perché viene naturale pensare «il valore dell'opzione è quanto mi aspetto di guadagnare». Ma con la replica la call non si scommette: si ricostruisce. La probabilità degli scenari è già incorporata nel prezzo di oggi dell'azione (100 €), e la replica la usa solo attraverso quel prezzo.</p>
+<p>C'è un modo equivalente di fare lo stesso conto. Si cerca la probabilità <em>fittizia</em> q per cui l'azione rende in media il tasso privo di rischio:</p>
+<p>```<br>q = (1,05 − 0,90) / (1,20 − 0,90) = 0,15 / 0,30 = 0,5<br>call = (0,5 × 20 + 0,5 × 0) / 1,05 = 9,52 €<br>```</p>
+<p>Stesso risultato. Questa q è la famosa <strong>probabilità neutrale al rischio</strong>. Non dice nulla su cosa succederà davvero: è solo un modo compatto di scrivere il costo della replica. Se la incontri senza aver visto prima i tre passi qui sopra, sembra un trucco. Dopo, è solo un'abbreviazione.</p>
+<h3>Da due esiti a infiniti: come si arriva a Black–Scholes</h3>
+<p>Due soli esiti in un anno sono un'ipotesi irrealistica. Ma possiamo dividere l'anno in tanti passi brevi, ciascuno con due esiti, e ripetere lo stesso ragionamento a ritroso, dalla scadenza a oggi. È l'<strong>albero binomiale</strong>.</p>
+<p>Prendiamo ora un'azione con volatilità del 20% annuo, tasso continuo del 5%, S₀ = K = 100 €, un anno di durata, e costruiamo alberi sempre più fitti (con la parametrizzazione standard di Cox–Ross–Rubinstein). Ecco il prezzo della call al crescere del numero di passi:</p>
+<div class="table"><table><thead><tr><th>Passi</th><th>Prezzo call</th></tr></thead><tbody><tr><td>1</td><td>12,16 €</td></tr><tr><td>2</td><td>9,54 €</td></tr><tr><td>5</td><td>10,81 €</td></tr><tr><td>10</td><td>10,25 €</td></tr><tr><td>50</td><td>10,41 €</td></tr><tr><td>100</td><td>10,43 €</td></tr><tr><td>1000</td><td>10,45 €</td></tr></tbody></table></div>
+<p>I prezzi oscillano e poi si stabilizzano verso <strong>10,45 €</strong>. Quel limite è esattamente il valore che dà la formula di Black–Scholes. La formula, in altre parole, è l'albero binomiale con infiniti passi: non serve il calcolo stocastico per capire da dove viene.</p>
+<h3>La formula, pezzo per pezzo</h3>
+<p>La formula di Black–Scholes per una call europea su un'azione senza dividendi è:</p>
+<p>```<br>C = S₀ · N(d₁) − K · e^(−rT) · N(d₂)</p>
+<p>d₁ = [ ln(S₀/K) + (r + σ²/2) · T ] / (σ · √T)<br>d₂ = d₁ − σ · √T<br>```</p>
+<p>dove N(·) è la funzione di ripartizione della normale standard (in Excel: <code>NORM.S.DIST(x; VERO)</code>), σ la volatilità annua, r il tasso continuo, T il tempo in anni.</p>
+<p>Con i nostri numeri (S₀ = 100, K = 100, r = 5%, σ = 20%, T = 1):</p>
+<p>```<br>d₁ = [ 0 + (0,05 + 0,02) · 1 ] / 0,20 = 0,35<br>d₂ = 0,35 − 0,20 = 0,15<br>N(d₁) = 0,6368<br>N(d₂) = 0,5596</p>
+<p>S₀ · N(d₁)          = 100 × 0,6368          = 63,68 €<br>K · e^(−rT) · N(d₂) = 100 × 0,9512 × 0,5596 = 53,23 €</p>
+<p>C = 63,68 − 53,23 = 10,45 €<br>```</p>
+<p>Ora guarda la struttura. È <strong>lo stesso portafoglio dell'esempio a due esiti</strong>:</p>
+<ul><li><strong>S₀ · N(d₁)</strong> è il valore delle azioni da tenere. N(d₁) = 0,6368 è il delta: per replicare una call servono circa 0,64 azioni. Nell'albero a un passo erano 0,67.</li><li><strong>K · e^(−rT) · N(d₂)</strong> è il prestito. Nell'albero a un passo erano 57,14 €, qui 53,23 €.</li></ul>
+<p>Il prezzo è ancora «azioni meno prestito». La formula non è piovuta dal cielo: è la replica, scritta in continuo.</p>
+<h3>Che cosa ti dicono i numeri (le greche come domande pratiche)</h3>
+<p>Le «greche» di solito si presentano come derivate parziali. È più utile leggerle come domande.</p>
+<ul><li><strong>Quante azioni mi servono per coprirmi?</strong> È il delta: 0,64 nel nostro esempio. Chi ha venduto una call la copre tenendo 0,64 azioni, e aggiusta la quantità man mano che il prezzo si muove.</li><li><strong>Quanto perdo ogni giorno che passa, a parità di tutto il resto?</strong> È il theta: con i nostri numeri circa 1,8 centesimi al giorno per una call da 10,45 €.</li><li><strong>Quanto cambia il prezzo se la volatilità sale di un punto?</strong> È il vega: circa 0,38 € per ogni punto percentuale di volatilità in più.</li></ul>
+<h3>Dove il modello sbaglia (e perché si usa lo stesso)</h3>
+<p>Black–Scholes assume che i rendimenti dell'azione siano distribuiti in modo normale, con volatilità costante. Sui dati reali non è così: i movimenti estremi sono molto più frequenti di quanto la normale preveda. Le cosiddette «code grasse» sono una delle evidenze più solide della finanza empirica.</p>
+<p>Perché allora il modello è ancora ovunque? Perché sul mercato non si usa per <em>prevedere</em> il prezzo, ma come lingua comune: gli operatori quotano le opzioni in termini di <strong>volatilità implicita</strong>, cioè la σ che, inserita nella formula, restituisce il prezzo osservato. Il modello sbagliato diventa un righello condiviso. Capire <em>in che senso</em> è utile, e dove smette di esserlo, è la parte che di solito manca nei corsi.</p>
+<h3>Rifallo tu: tre esercizi</h3>
+<ol><li>Nell'albero a un passo, porta lo scenario «su» a 130 €. Quanto vale la call? (Suggerimento: ricalcola Δ, poi il prestito.)</li><li>Con Black–Scholes, alza la volatilità dal 20% al 30% lasciando il resto invariato. Il prezzo sale di circa quanto prevede il vega?</li><li>Usa la parità put-call, <code>P = C − S₀ + K · e^(−rT)</code>, per ricavare il prezzo della put con gli stessi dati. (Risultato: circa 5,57 €.)</li></ol>
+<h3>Per andare più a fondo</h3>
+<p>Questo articolo riassume il percorso di un ebook che ho scritto in italiano: <a href="https://lollo3rd.gumroad.com/l/pricing-opzioni-ebook"><em>Pricing di opzioni per chi non è un quant</em></a>. Parte dalla stessa idea della replica e arriva a Black–Scholes senza calcolo stocastico, con un esempio numerico per ogni concetto, un capitolo sui limiti del modello sui dati reali dell'S&amp;P 500 e il codice Python commentato (Black–Scholes, greche, albero binomiale anche per le americane, volatilità implicita). Non è un libro su come guadagnare con le opzioni: è un libro su come si arriva a un numero, e su quanto ci si può fidare.</p>
+<p>Se invece ti bastava capire il meccanismo, i tre passi della replica qui sopra sono già tutto quello che serve: il resto è la stessa idea, ripetuta con più passi.</p>
+<footer class="muted"><a href="https://lollo3rd.github.io/gimso/privacy.html">Privacy</a></footer>
+</main>
+</body>
+</html>
