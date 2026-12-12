@@ -40,5 +40,12 @@
   "description": "Paying your mortgage from CPF feels almost free: the money leaves your Ordinary Account (OA), not your bank account. The bill arrives later, on the day yo…",
   "date": "2026-12-12",
   "url": "https://lollo3rd.github.io/gimso/articles/cpf-accrued-interest-when-you-sell-your-home-in-singapore-how-much-you.html"
+ },
+ {
+  "slug": "look-ahead-bias-in-a-python-backtest-a-test-you-can-run-on-random-data",
+  "title": "Look-ahead bias in a Python backtest: a test you can run on random data",
+  "description": "You wrote a momentum backtest in pandas, the Sharpe ratio came out well above buy-and-hold, and part of you doesn't believe it. That doubt is worth taking…",
+  "date": "2026-12-12",
+  "url": "https://lollo3rd.github.io/gimso/articles/look-ahead-bias-in-a-python-backtest-a-test-you-can-run-on-random-data.html"
  }
 ]

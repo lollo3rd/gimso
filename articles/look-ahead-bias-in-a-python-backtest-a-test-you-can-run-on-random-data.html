@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Look-ahead bias in a Python backtest: a test you can run on random data — GIMSO</title>
+<meta name="description" content="You wrote a momentum backtest in pandas, the Sharpe ratio came out well above buy-and-hold, and part of you doesn&#x27;t believe it. That doubt is worth taking…">
+<link rel="canonical" href="https://lollo3rd.github.io/gimso/articles/look-ahead-bias-in-a-python-backtest-a-test-you-can-run-on-random-data.html">
+<style>body{margin:0;background:#F5F2E9;color:#142F34;font:18px/1.65 system-ui,-apple-system,'Segoe UI',sans-serif}main{max-width:700px;margin:0 auto;padding:32px 16px 64px}header a{color:#142F34;font-weight:800;text-decoration:none;letter-spacing:.04em}h1{font-size:1.9rem;line-height:1.2;margin:24px 0 6px}h2{font-size:1.3rem;margin:32px 0 8px}h3,h4{font-size:1.1rem;margin:24px 0 6px}a{color:#176A61}.muted{color:#52686A;font-size:.92rem}code{background:#E8E4D8;padding:1px 4px;border-radius:4px}li{margin:4px 0}footer{margin-top:48px;border-top:1px solid #D5DFDA;padding-top:12px}.table{overflow-x:auto}table{border-collapse:collapse;font-size:.95rem;margin:12px 0}th,td{border-bottom:1px solid #D5DFDA;padding:6px 10px;text-align:left}th{background:#E8E4D8}</style>
+</head>
+<body>
+<main>
+<header><a href="https://lollo3rd.github.io/gimso/">GIMSO</a></header>
+<h1>Look-ahead bias in a Python backtest: a test you can run on random data</h1>
+<p class="muted">December 12, 2026</p>
+<p>You wrote a momentum backtest in pandas, the Sharpe ratio came out well above buy-and-hold, and part of you doesn't believe it. That doubt is worth taking seriously. The most common reason a backtest looks too good is not a clever edge. It's an off-by-one: the position earning month <em>t</em> was chosen using information that includes month <em>t</em>.</p>
+<p>This article does three things. It shows the bug in pandas. It measures how big the bug is on data that <strong>by construction contains no edge at all</strong>. And it gives you a short check to run on your own code before you trust any number it prints.</p>
+<h3>The bug in five lines of pandas</h3>
+<p>Take monthly closing prices for a handful of ETFs, rank them on their 12-month return, and hold the top three:</p>
+<p>```python<br># prices: DataFrame of month-end closes, one column per asset<br>rets   = prices.pct_change()          # row t = return from close t-1 to close t<br>signal = prices.pct_change(12)        # row t = 12-month return ending at close t</p>
+<p>def top_n(sig, n=3):<br>return sig.rank(axis=1, ascending=False).le(n).astype(float).div(n)</p>
+<p>pnl_wrong = (top_n(signal) * rets).sum(axis=1)            # look-ahead<br>pnl_right = (top_n(signal).shift(1) * rets).sum(axis=1)   # decide at t-1, earn t<br>```</p>
+<p>The two lines at the bottom differ by one <code>.shift(1)</code>. In <code>pnl_wrong</code>, the weights on row <em>t</em> come from a signal that already contains the return of row <em>t</em>: the strategy is rewarded for owning the assets that went up, after seeing that they went up. Nothing crashes, no warning appears, and the equity curve looks smooth. That is what makes it dangerous.</p>
+<h3>How big is the bias? Measure it on noise</h3>
+<p>Arguing about whether a real strategy "has momentum" muddies the question. So remove the possibility entirely: generate returns that are pure noise, where past returns say nothing about future ones, and see what each version of the backtest reports.</p>
+<p>The setup below mimics a regional ETF rotation:</p>
+<ul><li>9 assets, 264 months (22 years);</li><li>each month, every asset returns 0.6% on average with 5% volatility; a shared "market" shock makes them correlated (correlation about 0.64), like equity regions are;</li><li>returns are independent over time, so <strong>no ranking rule can have a real edge</strong>;</li><li>strategy: hold the top 3 by trailing 12-month return, rebalanced monthly, no costs;</li><li>benchmark: equal weight in all 9.</li></ul>
+<p>The script uses only the Python standard library, so anyone gets the same numbers with the same seed:</p>
+<p>```python<br>import random, statistics as st, math</p>
+<p>def simulate(seed, n_assets=9, n_months=264, mu=0.006, lookback=12, top=3):<br>rng = random.Random(seed)<br>R = []<br>for _ in range(n_months):<br>common = rng.gauss(0, 0.04)          # shared market move<br>R.append([mu + common + rng.gauss(0, 0.03) for _ in range(n_assets)])<br>def trailing(t_end):  # cumulative return of months t_end-lookback+1 .. t_end<br>out = []<br>for a in range(n_assets):<br>g = 1.0<br>for m in range(t_end - lookback + 1, t_end + 1):<br>g *= 1 + R[m][a]<br>out.append(g - 1)<br>return out<br>honest, leaky, ew = [], [], []<br>for t in range(lookback, n_months):<br>sig_h = trailing(t - 1)   # knows only months up to t-1<br>sig_l = trailing(t)       # off by one: includes month t, the month being earned<br>pick_h = sorted(range(n_assets), key=lambda a: -sig_h[a])[:top]<br>pick_l = sorted(range(n_assets), key=lambda a: -sig_l[a])[:top]<br>honest.append(sum(R[t][a] for a in pick_h) / top)<br>leaky.append(sum(R[t][a] for a in pick_l) / top)<br>ew.append(sum(R[t]) / n_assets)<br>return honest, leaky, ew</p>
+<p>def sharpe(x):<br>return st.mean(x) / st.stdev(x) * math.sqrt(12)</p>
+<p>h, l, e = simulate(seed=42)<br>print("seed 42  honest %.2f  leaky %.2f  equal-weight %.2f"<br>% (sharpe(h), sharpe(l), sharpe(e)))</p>
+<p>H, L, E = [], [], []<br>for s in range(1000):<br>h, l, e = simulate(seed=s)<br>H.append(sharpe(h)); L.append(sharpe(l)); E.append(sharpe(e))<br>print("median over 1000 runs: honest %.2f  leaky %.2f  equal-weight %.2f"<br>% (st.median(H), st.median(L), st.median(E)))<br>print("leaky beats equal weight in", sum(l &gt; e for l, e in zip(L, E)), "of 1000 runs")<br>print("honest beats equal weight in", sum(h &gt; e for h, e in zip(H, E)), "of 1000 runs")<br>```</p>
+<p>Output with Python 3.12:</p>
+<p>```<br>seed 42  honest 0.32  leaky 0.99  equal-weight 0.33<br>median over 1000 runs: honest 0.47  leaky 1.16  equal-weight 0.49<br>leaky beats equal weight in 1000 of 1000 runs<br>honest beats equal weight in 382 of 1000 runs<br>```</p>
+<p>Read those numbers slowly.</p>
+<p><strong>The honest version does what noise should do.</strong> Its median Sharpe (0.47) sits next to equal weight (0.49). It beats the benchmark in 382 runs out of 1000, a bit less than half, which is expected: holding 3 assets instead of 9 adds volatility without adding return.</p>
+<p><strong>The leaky version "wins" every single time.</strong> A median Sharpe of 1.16, more than double the benchmark, in 1000 out of 1000 worlds where there is nothing to find. Only one of the twelve months in the signal is the month being earned, and that twelfth is enough.</p>
+<p>That is the uncomfortable part: the bug doesn't add a little optimism, it manufactures a result that looks like a discovery, consistently, from nothing.</p>
+<h3>Why it hides so well</h3>
+<p>A few reasons this survives code review:</p>
+<ol><li><strong>Both series have the same index.</strong> <code>signal</code> and <code>rets</code> are aligned on the same dates, so multiplying them "looks right". The alignment you need is not by date label but by <em>when the information was available</em>.</li><li><strong>The inflation is plausible.</strong> A Sharpe of 1.16 for a rotation strategy is high but not absurd. Nobody throws away a result of that size as obviously broken; plenty of blog posts publish numbers like it.</li><li><strong>It interacts with execution assumptions.</strong> If you trade at the next day's open, even <code>shift(1)</code> on close-to-close returns is not quite right. The fix depends on what a row means.</li><li><strong>Double shifts happen too.</strong> Code that shifts the signal and then shifts the weights again is too conservative, which also distorts results. One <code>.shift(1)</code> is not a ritual; it's a statement about timestamps.</li></ol>
+<h3>A 4-question check before you trust a backtest</h3>
+<p>Write these down for the strategy in front of you, with actual timestamps, not intuitions:</p>
+<ol><li><strong>What is the last observation the signal uses?</strong> (e.g. the close of 31 January.)</li><li><strong>When could you actually trade on it?</strong> (e.g. the open or close of 1 February, after the data arrives.)</li><li><strong>Where does the return credited to that position begin?</strong> (If the row-<em>t</em> return starts at the close of <em>t-1</em>, the signal must be from <em>t-1</em> or earlier.)</li><li><strong>Does the order of those three times describe something you could do in real life?</strong> If the return starts before the decision, you have look-ahead.</li></ol>
+<p>Then run the noise test above against your own pipeline: replace your prices with simulated ones that have no edge. If your strategy still beats its benchmark on noise, the code is broken, not lucky.</p>
+<h3>What it looks like on real data</h3>
+<p>In a real study I ran, a momentum rotation across nine equity regions (US, Eurozone, UK, Switzerland, Japan, Australia, Canada, Singapore, emerging markets) with US Treasuries as the refuge, December 2004 to September 2026, two backtests identical except for one <code>.shift(1)</code> reported Sharpe ratios of <strong>0.91</strong> (misaligned) and <strong>0.37</strong> (correctly aligned). Those numbers describe that particular study, not a universal size of the bias, but the direction is the same as on noise.</p>
+<p>The correctly aligned version then faced a second problem that look-ahead discussions usually skip: once you try many variants (lookbacks, number of holdings, absolute vs relative momentum), the best one looks good partly because you picked it. In that study, after testing 36 variants with Hansen's SPA test, the best one did not beat simply holding the nine regions in equal weight (p = 0.97 in USD).</p>
+<p>If you want the whole thing worked through, I've packaged it as a paid notebook: the walk-forward analysis, the engine commented exactly where a backtest can lie, frozen data so it reruns identically, the SPA, Reality Check and Deflated Sharpe Ratio tests, and the same study in USD, GBP, CHF and SGD. It's here: <a href="https://lollo3rd.gumroad.com/l/walk-forward-momentum-global">Walk-Forward Backtesting in Python: Global ETF Momentum, UCITS &amp; Multi-Currency</a>. It teaches a method, not a strategy to copy; its own conclusion is that the strategy isn't one. The noise test above is free and is the most useful part of this page: run it before you believe your next equity curve.</p>
+<p>---</p>
+<p><em>Educational material on backtesting methodology. Not investment advice, and not a recommendation to buy or sell any security. Simulated or past performance does not predict future returns. I am the author of the notebook linked above.</em></p>
+<footer class="muted"><a href="https://lollo3rd.github.io/gimso/privacy.html">Privacy</a></footer>
+</main>
+</body>
+</html>
