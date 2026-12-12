@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to Build an Efficient Frontier in Excel with Solver: a Worked 3-Asset Example — GIMSO</title>
+<meta name="description" content="Most tutorials on the efficient frontier stop at the theory, or hand you a finished chart without showing the cells behind it. This one goes the other way…">
+<link rel="canonical" href="https://lollo3rd.github.io/gimso/articles/how-to-build-an-efficient-frontier-in-excel-with-solver-a-worked-3.html">
+<style>body{margin:0;background:#F5F2E9;color:#142F34;font:18px/1.65 system-ui,-apple-system,'Segoe UI',sans-serif}main{max-width:700px;margin:0 auto;padding:32px 16px 64px}header a{color:#142F34;font-weight:800;text-decoration:none;letter-spacing:.04em}h1{font-size:1.9rem;line-height:1.2;margin:24px 0 6px}h2{font-size:1.3rem;margin:32px 0 8px}h3,h4{font-size:1.1rem;margin:24px 0 6px}a{color:#176A61}.muted{color:#52686A;font-size:.92rem}code{background:#E8E4D8;padding:1px 4px;border-radius:4px}li{margin:4px 0}footer{margin-top:48px;border-top:1px solid #D5DFDA;padding-top:12px}.table{overflow-x:auto}table{border-collapse:collapse;font-size:.95rem;margin:12px 0}th,td{border-bottom:1px solid #D5DFDA;padding:6px 10px;text-align:left}th{background:#E8E4D8}</style>
+</head>
+<body>
+<main>
+<header><a href="https://lollo3rd.github.io/gimso/">GIMSO</a></header>
+<h1>How to Build an Efficient Frontier in Excel with Solver: a Worked 3-Asset Example</h1>
+<p class="muted">December 12, 2026</p>
+<p><em>Every number below can be checked in a blank workbook in about twenty minutes. No add-ins except the free Solver.</em></p>
+<p>Most tutorials on the efficient frontier stop at the theory, or hand you a finished chart without showing the cells behind it. This one goes the other way. We take three assets, write down every input, build the covariance matrix with ordinary formulas, and use Solver to find the minimum-variance portfolio, the maximum-Sharpe portfolio and two target-return portfolios. You can copy the inputs, rebuild the sheet and check that you get the same weights.</p>
+<p>The inputs are <strong>illustrative assumptions</strong>, chosen to make the mechanics visible. They are not forecasts, and nothing here is investment advice.</p>
+<h3>1. The inputs</h3>
+<p>Three assets, measured in one currency (we will come back to why that matters at the end):</p>
+<div class="table"><table><thead><tr><th>Asset</th><th>Expected return (annual)</th><th>Volatility (annual)</th></tr></thead><tbody><tr><td>A — global equity fund</td><td>7.0%</td><td>15.0%</td></tr><tr><td>B — government bond fund</td><td>3.5%</td><td>7.0%</td></tr><tr><td>C — gold</td><td>4.5%</td><td>15.0%</td></tr></tbody></table></div>
+<p>Correlations: A–B 0.20, A–C 0.10, B–C 0.30. Risk-free rate: 3.0%.</p>
+<p>Put the expected returns in <code>B2:B4</code>, the volatilities in <code>C2:C4</code>, the correlation matrix in <code>E2:G4</code> (ones on the diagonal) and the risk-free rate in <code>B6</code>.</p>
+<p>In a real model the expected returns and volatilities come from price history (annualised averages and standard deviations of returns). Here we type them in, so that the optimisation step is the only thing you have to get right.</p>
+<h3>2. The covariance matrix, cell by cell</h3>
+<p>Each covariance is volatility × volatility × correlation. In <code>I2</code>, enter:</p>
+<p>```<br>=INDEX($C$2:$C$4,ROW()-1)*INDEX($C$2:$C$4,COLUMN()-8)*E2<br>```</p>
+<p>and fill it across to <code>K4</code>. (If your matrix sits elsewhere, adjust the <code>-1</code> and <code>-8</code> offsets so that the first cell points to asset 1 and asset 1.) You should get:</p>
+<div class="table"><table><thead><tr><th></th><th>A</th><th>B</th><th>C</th></tr></thead><tbody><tr><td><strong>A</strong></td><td>0.022500</td><td>0.002100</td><td>0.002250</td></tr><tr><td><strong>B</strong></td><td>0.002100</td><td>0.004900</td><td>0.003150</td></tr><tr><td><strong>C</strong></td><td>0.002250</td><td>0.003150</td><td>0.022500</td></tr></tbody></table></div>
+<p>Check two things before going on: the diagonal equals the volatilities squared (0.15² = 0.0225), and the matrix is symmetric. If you start from price history instead, use <code>COVARIANCE.S</code> on the return columns and multiply by the number of periods per year (52 for weekly data, 12 for monthly).</p>
+<h3>3. Weights, return, risk, Sharpe</h3>
+<p>Put the weights in <code>M2:M4</code>. Start with equal weights: <code>=1/3</code> in each cell. Then four output cells:</p>
+<ul><li><strong>Sum of weights</strong> (<code>M6</code>): <code>=SUM(M2:M4)</code></li><li><strong>Portfolio return</strong> (<code>M7</code>): <code>=SUMPRODUCT(B2:B4,M2:M4)</code></li><li><strong>Portfolio volatility</strong> (<code>M8</code>): <code>=SQRT(MMULT(TRANSPOSE(M2:M4),MMULT(I2:K4,M2:M4)))</code></li><li><strong>Sharpe ratio</strong> (<code>M9</code>): <code>=(M7-B6)/M8</code></li></ul>
+<p>In Excel 2019 and older, <code>M8</code> must be confirmed with Ctrl+Shift+Enter because it is an array formula. If you prefer to avoid that, <code>=SQRT(SUMPRODUCT(I2:K4,MMULT(M2:M4,TRANSPOSE(M2:M4))))</code> gives the same number and is also an array formula; the cleanest alternative is a helper column with <code>=MMULT(I2:K4,M2:M4)</code> and then <code>=SQRT(SUMPRODUCT(M2:M4,helper))</code>.</p>
+<p>With equal weights you should read: return 5.00%, volatility 8.49%, Sharpe 0.236.</p>
+<p>For comparison, a classic 60/40 split between A and B (no gold) gives return 5.60%, volatility 9.95%, Sharpe 0.261.</p>
+<h3>4. Solver: four optimisations</h3>
+<p>Enable Solver once (File › Options › Add-ins › Manage Excel Add-ins › Solver Add-in; on a Mac: Tools › Excel Add-ins). Then Data › Solver. Every run below uses:</p>
+<ul><li><strong>By changing variable cells:</strong> <code>M2:M4</code></li><li><strong>Constraint:</strong> <code>M6 = 1</code> (fully invested)</li><li><strong>Make Unconstrained Variables Non-Negative:</strong> ticked (no short selling)</li><li><strong>Solving method:</strong> GRG Nonlinear</li></ul>
+<p>What changes is the objective, and for the target-return runs one extra constraint.</p>
+<h4>4a. Minimum-variance portfolio</h4>
+<p>Objective: <code>M8</code>, <strong>Min</strong>.</p>
+<p>Result (rounded): <strong>A 11.5%, B 81.3%, C 7.3%</strong>. Return 3.98%, volatility 6.67%, Sharpe 0.146.</p>
+<p>Notice that the lowest-risk mix is <em>not</em> 100% bonds. Bonds alone have a volatility of 7.0%; adding a little equity and a little gold, both only loosely correlated with bonds, brings it down to 6.67%. This is diversification doing exactly what the maths says it should.</p>
+<h4>4b. Maximum-Sharpe (tangency) portfolio</h4>
+<p>Objective: <code>M9</code>, <strong>Max</strong>.</p>
+<p>Result (rounded): <strong>A 77.8%, B 0%, C 22.2%</strong>. Return 6.45%, volatility 12.45%, Sharpe <strong>0.277</strong>.</p>
+<p>If your numbers differ by more than rounding, check the covariance matrix first: a single typo there is the most common error at this stage. Also try a different starting point (for example equal weights again): GRG Nonlinear can stop early if it starts at a corner.</p>
+<p>Two things are worth noticing. First, the bond fund drops out completely: with a 3.0% risk-free rate, an asset expected to earn 3.5% at 7% volatility adds less to the Sharpe ratio than it costs in risk. Second, gold gets more than a fifth of the portfolio despite a modest expected return, because its 0.10 correlation with equities makes it a strong diversifier. Change the A–C correlation to 0.5 and rerun: its weight falls sharply. Running that kind of "what if" is the real value of having the model in a spreadsheet.</p>
+<h4>4c. Target-return portfolios</h4>
+<p>Objective: <code>M8</code>, <strong>Min</strong>, plus the constraint <code>M7 = 5%</code> (then <code>M7 = 6%</code>).</p>
+<div class="table"><table><thead><tr><th>Target return</th><th>A</th><th>B</th><th>C</th><th>Volatility</th><th>Sharpe</th></tr></thead><tbody><tr><td>5.0%</td><td>39.0%</td><td>47.5%</td><td>13.5%</td><td>7.97%</td><td>0.251</td></tr><tr><td>6.0%</td><td>65.8%</td><td>14.5%</td><td>19.7%</td><td>10.90%</td><td>0.275</td></tr></tbody></table></div>
+<p>Compare the 5% row with the equal-weight portfolio from section 3: same expected return, but volatility falls from 8.49% to 7.97%. Compare the 6% row with 60/40: a slightly <em>higher</em> return (6.0% vs 5.6%) with only about one point more volatility. Neither of the "intuitive" portfolios sits on the frontier.</p>
+<h3>5. Drawing the frontier</h3>
+<p>Repeat 4c for a range of targets — say 4.0% to 6.8% in steps of 0.2% — and record volatility and return each time. Plot volatility on the horizontal axis and return on the vertical axis (Insert › Scatter with Smooth Lines). Add the individual assets and the four portfolios above as separate points.</p>
+<p>Running Solver fifteen times by hand gets tedious. Two ways around it:</p>
+<ol><li><strong>A short VBA loop</strong> that sets the target cell, calls <code>SolverSolve UserFinish:=True</code> and copies the results to a table. (Enable the Solver reference in the VBA editor first, under Tools › References.)</li><li><strong>The closed-form frontier.</strong> If you allow short selling, the frontier has an exact formula built from the inverse of the covariance matrix (<code>MINVERSE</code>) and three scalars usually called A, B and C. It redraws instantly whenever an input changes, with no Solver at all. The long-only frontier you get from Solver will lie on or to the right of it.</li></ol>
+<p>Add the <strong>Capital Market Line</strong> as a straight line from (0%, risk-free rate) through the maximum-Sharpe portfolio: every point on it has the same Sharpe ratio, 0.277 in our example.</p>
+<h3>6. Three mistakes that silently break the result</h3>
+<ul><li><strong>Mixing frequencies.</strong> Weekly returns averaged and then multiplied by 12, or monthly covariances annualised with 52. Pick one frequency and annualise both returns and covariances with the same factor.</li><li><strong>Pence and pounds.</strong> Many London-listed funds are quoted in pence (GBX). If one series is in pence and another in pounds, the first month in which a quote switches unit creates a fake 9,900% return that dominates the whole covariance matrix.</li><li><strong>Trusting the decimals.</strong> Mean-variance optimisation is very sensitive to expected returns. Move A's expected return from 7.0% to 6.0% and the maximum-Sharpe weights change a lot. Use the frontier to understand trade-offs, not as a precise instruction.</li></ul>
+<h3>7. The step most templates skip: your currency</h3>
+<p>Everything above assumes all three assets are measured in the same currency as the investor. That is true for a US investor holding US-dollar funds. It is not true for someone in London, Zurich or Singapore holding funds quoted in dollars or euros.</p>
+<p>For that investor, each return has to be converted into the home currency <em>before</em> estimating anything: with log returns, <code>return in base currency = local return + FX return</code>. The FX term changes volatilities and correlations, not just averages — two funds quoted in the same foreign currency become more correlated from the investor's point of view — so the covariance matrix changes, and so does every portfolio in section 4. A currency-hedged share class behaves differently again: the FX swings are (approximately) replaced by the interest-rate difference between the two currencies.</p>
+<p>You can add this to the sheet above with one extra column of FX log returns per foreign currency. If you would rather start from a finished model, I sell an Excel template that does it for USD, GBP, CHF, SGD and EUR investors, handles hedged share classes, runs the three Solver optimisations from one macro, draws the closed-form frontier and writes the buy/sell list in your currency: <a href="https://lollo3rd.gumroad.com/l/portfolio-optimizer-excel-multi-currency">Portfolio Optimizer Excel — Markowitz Efficient Frontier in five currencies</a>. Its preloaded prices are simulated so the file works when you open it; the included guide shows how to load your own data.</p>
+<h3>Summary</h3>
+<div class="table"><table><thead><tr><th>Portfolio</th><th>A</th><th>B</th><th>C</th><th>Return</th><th>Volatility</th><th>Sharpe</th></tr></thead><tbody><tr><td>Equal weights</td><td>33.3%</td><td>33.3%</td><td>33.3%</td><td>5.00%</td><td>8.49%</td><td>0.236</td></tr><tr><td>60/40 (A/B)</td><td>60.0%</td><td>40.0%</td><td>0%</td><td>5.60%</td><td>9.95%</td><td>0.261</td></tr><tr><td>Minimum variance</td><td>11.5%</td><td>81.3%</td><td>7.3%</td><td>3.98%</td><td>6.67%</td><td>0.146</td></tr><tr><td>Target 5%</td><td>39.0%</td><td>47.5%</td><td>13.5%</td><td>5.00%</td><td>7.97%</td><td>0.251</td></tr><tr><td>Target 6%</td><td>65.8%</td><td>14.5%</td><td>19.7%</td><td>6.00%</td><td>10.90%</td><td>0.275</td></tr><tr><td>Maximum Sharpe</td><td>77.8%</td><td>0%</td><td>22.2%</td><td>6.45%</td><td>12.45%</td><td>0.277</td></tr></tbody></table></div>
+<p>All figures come from the illustrative inputs in section 1, rounded; Solver may differ in the last decimal. They show how the method works, not what anyone should buy.</p>
+<p>---</p>
+<p><em>Disclosure: I am the author of the paid template linked in section 7. This article is educational and is not financial, investment or tax advice.</em></p>
+<footer class="muted"><a href="https://lollo3rd.github.io/gimso/privacy.html">Privacy</a></footer>
+</main>
+</body>
+</html>
