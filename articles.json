@@ -61,5 +61,12 @@
   "description": "Un backtest con look-ahead bias non dà errori. Gira, produce un grafico che sale, uno Sharpe ratio rispettabile e nessun avviso. Il problema è proprio que…",
   "date": "2026-12-12",
   "url": "https://lollo3rd.github.io/gimso/articles/look-ahead-bias-nei-backtest-in-python-come-trovarlo-con-un-test-di-10.html"
+ },
+ {
+  "slug": "your-thesis-handbook-line-by-line-in-latex-margins-spacing",
+  "title": "Your Thesis Handbook, Line by Line in LaTeX: Margins, Spacing, Declarations and Word Counts",
+  "description": "Every graduate school publishes a formatting handbook, and almost none of them is written for LaTeX users. It says \"1.5 line spacing\", \"a left margin of a…",
+  "date": "2026-12-12",
+  "url": "https://lollo3rd.github.io/gimso/articles/your-thesis-handbook-line-by-line-in-latex-margins-spacing.html"
  }
 ]

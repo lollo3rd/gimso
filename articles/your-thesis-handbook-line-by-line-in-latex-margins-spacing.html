@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your Thesis Handbook, Line by Line in LaTeX: Margins, Spacing, Declarations and Word Counts — GIMSO</title>
+<meta name="description" content="Every graduate school publishes a formatting handbook, and almost none of them is written for LaTeX users. It says &quot;1.5 line spacing&quot;, &quot;a left margin of a…">
+<link rel="canonical" href="https://lollo3rd.github.io/gimso/articles/your-thesis-handbook-line-by-line-in-latex-margins-spacing.html">
+<style>body{margin:0;background:#F5F2E9;color:#142F34;font:18px/1.65 system-ui,-apple-system,'Segoe UI',sans-serif}main{max-width:700px;margin:0 auto;padding:32px 16px 64px}header a{color:#142F34;font-weight:800;text-decoration:none;letter-spacing:.04em}h1{font-size:1.9rem;line-height:1.2;margin:24px 0 6px}h2{font-size:1.3rem;margin:32px 0 8px}h3,h4{font-size:1.1rem;margin:24px 0 6px}a{color:#176A61}.muted{color:#52686A;font-size:.92rem}code{background:#E8E4D8;padding:1px 4px;border-radius:4px}li{margin:4px 0}footer{margin-top:48px;border-top:1px solid #D5DFDA;padding-top:12px}.table{overflow-x:auto}table{border-collapse:collapse;font-size:.95rem;margin:12px 0}th,td{border-bottom:1px solid #D5DFDA;padding:6px 10px;text-align:left}th{background:#E8E4D8}</style>
+</head>
+<body>
+<main>
+<header><a href="https://lollo3rd.github.io/gimso/">GIMSO</a></header>
+<h1>Your Thesis Handbook, Line by Line in LaTeX: Margins, Spacing, Declarations and Word Counts</h1>
+<p class="muted">December 12, 2026</p>
+<p>Every graduate school publishes a formatting handbook, and almost none of them is written for LaTeX users. It says "1.5 line spacing", "a left margin of at least 40 mm", "a signed declaration immediately after the title page", "an abstract of no more than 300 words". You then spend an evening translating each sentence into packages and options, and another evening finding out why the result is not quite what the handbook meant.</p>
+<p>This article does that translation once. Each section takes a typical handbook sentence and gives the LaTeX that implements it, with the standard <code>report</code> or <code>book</code> class and well-known packages. Nothing here depends on a particular template, and everything works on Overleaf and on a local TeX Live or MiKTeX installation.</p>
+<p>One rule before you start: <strong>your handbook wins</strong>. The requirements below are common in UK, Swiss and Singapore universities, but the exact numbers differ between schools and even between faculties. Copy the pattern, then put in your own numbers.</p>
+<p>---</p>
+<h3>1. "Left margin at least 40 mm, other margins at least 20 mm"</h3>
+<p>The binding margin is the most common requirement and the easiest to get wrong, because LaTeX's default margins are computed from the paper size and font, not from millimetres.</p>
+<p>```latex<br>\usepackage[a4paper, left=40mm, right=25mm, top=25mm, bottom=25mm]{geometry}<br>```</p>
+<p>Two things trip people up:</p>
+<ul><li><strong>Two-sided printing.</strong> If the handbook asks for double-sided copies, the binding edge alternates between left and right. Use <code>inner</code> and <code>outer</code> instead of <code>left</code> and <code>right</code>, and load the class with <code>twoside</code>:</li></ul>
+<p>```latex<br>\documentclass[12pt, twoside, openright]{report}<br>\usepackage[a4paper, inner=40mm, outer=25mm, top=25mm, bottom=25mm]{geometry}<br>```</p>
+<ul><li><strong>"At least".</strong> Handbooks set minimums. If your page numbers or running headers sit inside the margin, measure where they land. <code>geometry</code> keeps the header and footer <em>outside</em> the text block by default, so a 25 mm bottom margin plus a footer can put the page number closer to the edge than you think. Adding <code>includefoot</code> makes the footer count as part of the body, which keeps it inside the margins you specified.</li></ul>
+<p><strong>US Letter</strong> (some Singapore and North American schools accept or require it): replace <code>a4paper</code> with <code>letterpaper</code>. Check your figures afterwards: Letter is 6 mm wider and 18 mm shorter than A4, so full-width figures may move.</p>
+<h3>2. "1.5 line spacing" or "double spacing"</h3>
+<p>Do not set <code>\linespread{1.5}</code>. In LaTeX, <code>\linespread</code> multiplies the baseline distance, and a factor of 1.5 gives spacing noticeably wider than the "1.5 lines" of a word processor. The <code>setspace</code> package exists precisely to match what handbooks mean:</p>
+<p>```latex<br>\usepackage{setspace}<br>\onehalfspacing   % "1.5 spacing"<br>% \doublespacing  % "double spacing"<br>```</p>
+<p><code>setspace</code> also keeps footnotes, captions and tables single-spaced, which is what most handbooks expect even when they don't say it. If yours explicitly wants single-spaced block quotations and references, wrap them:</p>
+<p>```latex<br>\begin{singlespace}<br>... long quotation ...<br>\end{singlespace}<br>```</p>
+<p>For the bibliography with <code>biblatex</code>, put <code>\begin{singlespace}</code> before <code>\printbibliography</code> and <code>\end{singlespace}</code> after it.</p>
+<h3>3. "Font size 12 pt, a serif font such as Times New Roman"</h3>
+<p>```latex<br>\documentclass[12pt]{report}<br>\usepackage[T1]{fontenc}<br>\usepackage{newtxtext, newtxmath}   % Times-like text and matching maths<br>```</p>
+<p><code>newtxtext</code> and <code>newtxmath</code> are on Overleaf and in every full TeX distribution. If you compile with XeLaTeX or LuaLaTeX and want the actual system font, use <code>fontspec</code> instead: <code>\setmainfont{Times New Roman}</code> (it must be installed on the machine, which is not guaranteed on an examiner's laptop or on Overleaf). If the handbook only says "a clear, readable font", the default Latin Modern font is accepted almost everywhere.</p>
+<h3>4. "British spelling and punctuation"</h3>
+<p>LaTeX does not check spelling, but it does hyphenate words, and it hyphenates according to the language you declare. American hyphenation patterns break some British words in the wrong place.</p>
+<p>```latex<br>\usepackage[british]{babel}<br>\usepackage[autostyle]{csquotes}<br>```</p>
+<p>With <code>csquotes</code> in <code>autostyle</code> mode, <code>\enquote{text}</code> produces British ‘single quotes’ with “double” quotes nested inside, and it follows the language you set in <code>babel</code>. Writing quotation marks through <code>\enquote</code> rather than typing them also means a later change of convention is one line, not a search-and-replace across the whole thesis.</p>
+<h3>5. "Abstract in English and in the official language of the university"</h3>
+<p>Common in Switzerland (an English abstract plus a German <em>Zusammenfassung</em> or a French <em>Résumé</em>). The important part is that each abstract is hyphenated with its own language's patterns:</p>
+<p>```latex<br>\usepackage[ngerman, french, british]{babel}  % last one = main language</p>
+<p>\chapter*{Abstract}<br>... English text ...</p>
+<p>\begin{otherlanguage}{ngerman}<br>\chapter*{Zusammenfassung}<br>... deutscher Text ...<br>\end{otherlanguage}<br>```</p>
+<p>Without <code>otherlanguage</code>, German compound words are broken with English rules and you get line breaks a German-speaking examiner will notice.</p>
+<h3>6. "A signed declaration of originality immediately after the title page"</h3>
+<p>There are two cases.</p>
+<p><strong>The handbook gives the wording.</strong> Typeset it as an unnumbered chapter and paste the official text unchanged:</p>
+<p>```latex<br>\chapter*{Declaration}<br>I hereby declare that ... [official wording, verbatim]</p>
+<p>\vspace{2cm}<br>\noindent\rule{6cm}{0.4pt}\\<br>Signature \hfill Date<br>```</p>
+<p><strong>The school provides a form (PDF or Word) that must be included.</strong> Fill it in, export or scan it to PDF, and insert it as a page:</p>
+<p>```latex<br>\usepackage{pdfpages}<br>...<br>\includepdf[pages=-]{declaration-signed.pdf}<br>```</p>
+<p><code>pages=-</code> inserts every page of the file. The inserted pages keep the page numbering going; if the form must not carry a page number, add <code>pagecommand={\thispagestyle{empty}}</code> to the options.</p>
+<h3>7. "Abstract on a separate page, not exceeding 300 words"</h3>
+<p>The separate page is <code>\chapter*{Abstract}</code> (or <code>\clearpage</code> before your abstract heading). The word limit is a counting question, and LaTeX source is hard to count by eye because commands and citations are mixed into the text.</p>
+<p>Use <strong>TeXcount</strong>, which ships with TeX Live and MiKTeX. Put the abstract in its own file, <code>abstract.tex</code>, and run:</p>
+<p>```<br>texcount -inc abstract.tex<br>```</p>
+<p>It reports words in text, headers and captions separately. On Overleaf, <em>Menu → Word Count</em> runs TeXcount on the main document.</p>
+<h3>8. "State the word count of the main text, excluding references and appendices"</h3>
+<p>Many UK regulations set a maximum word count (often between 80,000 and 100,000 words for a PhD, depending on the subject) and ask you to declare it. Two TeXcount features make this honest and repeatable:</p>
+<p>```<br>texcount -inc -total main.tex<br>```</p>
+<ul><li><code>-inc</code> follows <code>\include</code> and <code>\input</code>, so your chapter files are counted.</li><li><code>-total</code> prints one figure for the whole document instead of one per file.</li></ul>
+<p>To exclude what the regulations exclude (bibliography, appendices, the declaration itself), mark it in the source:</p>
+<p>```latex<br>%TC:ignore<br>\appendix<br>\include{appendix-a}<br>\include{appendix-b}<br>%TC:endignore<br>```</p>
+<p>The bibliography generated by <code>biblatex</code> or BibTeX is not in your source files, so TeXcount does not count it anyway. Write down which command you used: if an examiner asks how you counted, "TeXcount, main text, appendices excluded" is a complete answer.</p>
+<h3>9. "Lists of figures, tables, abbreviations and symbols"</h3>
+<p>Figures and tables are one line each:</p>
+<p>```latex<br>\listoffigures<br>\listoftables<br>```</p>
+<p>Abbreviations and symbols are where people lose time. The usual <code>glossaries</code> setup with <code>\makeglossaries</code> needs an external script (<code>makeglossaries</code>, written in Perl), which is missing on some Windows installations and has to be configured on others. The package has a mode that needs no external tool at all:</p>
+<p>```latex<br>\usepackage[acronym, nomain]{glossaries}<br>\makenoidxglossaries</p>
+<p>\newacronym{mle}{MLE}{maximum likelihood estimation}</p>
+<p>% where the list should appear:<br>\printnoidxglossary[type=acronym, title={List of Abbreviations}]<br>```</p>
+<p>The first <code>\gls{mle}</code> in the text prints "maximum likelihood estimation (MLE)", later ones print "MLE". Sorting is done by LaTeX itself, which is slower on very long lists but works everywhere, including on Overleaf and on a borrowed computer the night before submission.</p>
+<h3>10. "Harvard referencing" / "APA 7" / "IEEE" / "numeric"</h3>
+<p>With <code>biblatex</code>, the referencing style is one option:</p>
+<p>```latex<br>\usepackage[backend=biber, style=authoryear]{biblatex}  % Harvard-style author-date<br>% style=apa       % APA 7 (requires biber)<br>% style=ieee      % IEEE (biblatex-ieee package)<br>% style=numeric   % [1], [2], ...<br>\addbibresource{references.bib}<br>...<br>\printbibliography<br>```</p>
+<p>"Harvard" is not one fixed standard: universities publish their own variants. <code>authoryear</code> gets the structure right; small details (whether "and" or "&amp;", where the year goes) can be adjusted with <code>biblatex</code> options once you know exactly what your school wants.</p>
+<p><code>style=apa</code> only works with <code>backend=biber</code>. Overleaf runs biber automatically; locally, compile with <code>latexmk -pdf main.tex</code> and it will run biber as many times as needed.</p>
+<h3>11. "Draft copies for the examiners with line numbers"</h3>
+<p>Some schools ask for line-numbered copies at examination so that examiners can refer to exact lines.</p>
+<p>```latex<br>\usepackage{lineno}<br>\linenumbers<br>```</p>
+<p>Remove the two lines for the final, bound version.</p>
+<p>---</p>
+<h3>A worked example: one handbook, one preamble</h3>
+<p>Suppose your handbook says: A4, 12 pt serif font, 1.5 spacing, left margin 40 mm and others 25 mm, single-sided, British English, Harvard referencing, a declaration from an official PDF form, list of abbreviations. That is the whole preamble:</p>
+<p>```latex<br>\documentclass[12pt, oneside]{report}<br>\usepackage[a4paper, left=40mm, right=25mm, top=25mm, bottom=25mm, includefoot]{geometry}<br>\usepackage[T1]{fontenc}<br>\usepackage{newtxtext, newtxmath}<br>\usepackage[british]{babel}<br>\usepackage[autostyle]{csquotes}<br>\usepackage{setspace}\onehalfspacing<br>\usepackage{pdfpages}<br>\usepackage[backend=biber, style=authoryear]{biblatex}<br>\addbibresource{references.bib}<br>\usepackage{hyperref}<br>\usepackage[acronym, nomain]{glossaries}   % after hyperref<br>\makenoidxglossaries<br>```</p>
+<p>Eleven requirements, thirteen lines. Most of the evening usually goes into finding which package does what, and into the mismatches: <code>\linespread</code> instead of <code>setspace</code>, the wrong hyphenation language, a glossary tool that silently does not run.</p>
+<h3>If you'd rather not assemble it yourself</h3>
+<p>I wrote a LaTeX thesis class that has these settings already wired up as three presets, one for common UK requirements, one for Swiss (ETH/EPFL-style title page, abstract plus Zusammenfassung or Résumé) and one for Singapore (NUS/NTU-style front matter, Summary instead of abstract). It includes complete example theses and a guide in the same "handbook says X → change Y" format as this article. It is a paid template, not an official university template, and you still need to check your own handbook. Details are on the <a href="https://lollo3rd.gumroad.com/l/phd-thesis-latex-template-uk-swiss-singapore">Gumroad page</a>.</p>
+<p>Everything in the article above works without it.</p>
+<footer class="muted"><a href="https://lollo3rd.github.io/gimso/privacy.html">Privacy</a></footer>
+</main>
+</body>
+</html>
