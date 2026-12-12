@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Look-ahead bias nei backtest in Python: come trovarlo con un test di 10 righe — GIMSO</title>
+<meta name="description" content="Un backtest con look-ahead bias non dà errori. Gira, produce un grafico che sale, uno Sharpe ratio rispettabile e nessun avviso. Il problema è proprio que…">
+<link rel="canonical" href="https://lollo3rd.github.io/gimso/articles/look-ahead-bias-nei-backtest-in-python-come-trovarlo-con-un-test-di-10.html">
+<style>body{margin:0;background:#F5F2E9;color:#142F34;font:18px/1.65 system-ui,-apple-system,'Segoe UI',sans-serif}main{max-width:700px;margin:0 auto;padding:32px 16px 64px}header a{color:#142F34;font-weight:800;text-decoration:none;letter-spacing:.04em}h1{font-size:1.9rem;line-height:1.2;margin:24px 0 6px}h2{font-size:1.3rem;margin:32px 0 8px}h3,h4{font-size:1.1rem;margin:24px 0 6px}a{color:#176A61}.muted{color:#52686A;font-size:.92rem}code{background:#E8E4D8;padding:1px 4px;border-radius:4px}li{margin:4px 0}footer{margin-top:48px;border-top:1px solid #D5DFDA;padding-top:12px}.table{overflow-x:auto}table{border-collapse:collapse;font-size:.95rem;margin:12px 0}th,td{border-bottom:1px solid #D5DFDA;padding:6px 10px;text-align:left}th{background:#E8E4D8}</style>
+</head>
+<body>
+<main>
+<header><a href="https://lollo3rd.github.io/gimso/">GIMSO</a></header>
+<h1>Look-ahead bias nei backtest in Python: come trovarlo con un test di 10 righe</h1>
+<p class="muted">December 12, 2026</p>
+<p>Un backtest con look-ahead bias non dà errori. Gira, produce un grafico che sale, uno Sharpe ratio rispettabile e nessun avviso. Il problema è proprio questo: il bias non si vede guardando il risultato, si vede solo controllando <em>quando</em> ogni informazione diventa disponibile rispetto a <em>quando</em> la usi.</p>
+<p>In questo articolo trovi tre cose riutilizzabili:</p>
+<ol><li>la regola di allineamento fra segnale e rendimento, scritta in modo che si possa verificare;</li><li>un test di causalità in pandas che ti dice se il tuo codice guarda nel futuro, senza doverti fidare delle convenzioni;</li><li>una lista delle sei fonti di look-ahead più comuni nei notebook Python, con la riga di codice che le provoca.</li></ol>
+<p>Gli esempi usano una strategia momentum su dati mensili, ma il metodo vale per qualunque segnale.</p>
+<h3>Che cos'è il look-ahead bias, in una frase verificabile</h3>
+<p>Il look-ahead bias c'è quando <strong>il peso applicato al rendimento del periodo t dipende da un dato che si conosce solo durante o dopo il periodo t</strong>.</p>
+<p>La definizione sembra ovvia. Il punto delicato è che in pandas segnale e rendimento stanno sulla stessa riga di un DataFrame, con lo stesso indice di data, e la stessa etichetta "31 gennaio" può voler dire due cose diverse:</p>
+<ul><li>per il <strong>prezzo</strong>, il valore di chiusura del 31 gennaio;</li><li>per il <strong>rendimento</strong> calcolato con <code>pct_change()</code>, la variazione <em>da fine dicembre a fine gennaio</em>, cioè qualcosa che si è prodotto durante tutto il mese.</li></ul>
+<p>Se moltiplichi un segnale costruito con il prezzo del 31 gennaio per il rendimento etichettato 31 gennaio, stai usando la chiusura di fine mese per decidere un investimento che avresti dovuto fare a inizio mese. Nessun errore, solo un risultato migliore di quanto sia possibile ottenere davvero.</p>
+<h3>L'esempio minimo: una riga di differenza</h3>
+<p>Prendiamo un DataFrame <code>prezzi</code> con una colonna per ETF e una riga per fine mese.</p>
+<p>```python<br>import pandas as pd</p>
+<p>prezzi = pd.read_parquet("prezzi_mensili.parquet")  # indice: fine mese, colonne: ETF<br>rendimenti = prezzi.pct_change()</p>
+<h2>Momentum a 12 mesi, calcolato con i prezzi disponibili a fine mese t</h2>
+<p>momentum = prezzi / prezzi.shift(12) - 1</p>
+<h2>Pesi: 1 sui 3 ETF con momentum più alto, divisi in parti uguali</h2>
+<p>rank = momentum.rank(axis=1, ascending=False)<br>pesi = (rank &lt;= 3).astype(float).div(3)<br>```</p>
+<p>Ora le due versioni del rendimento della strategia:</p>
+<p>```python<br># SBAGLIATO: i pesi decisi a fine mese t vengono applicati al rendimento del mese t<br>strategia_sbagliata = (pesi * rendimenti).sum(axis=1)</p>
+<h2>CORRETTO: i pesi decisi a fine mese t vengono applicati al mese t+1</h2>
+<p>strategia_corretta = (pesi.shift(1) * rendimenti).sum(axis=1)<br>```</p>
+<p>La versione sbagliata sceglie gli ETF guardando anche il rendimento dell'ultimo mese, e poi incassa proprio quel rendimento. Per una strategia momentum l'effetto è sistematicamente favorevole: chi è salito di più nel mese tende ad avere il momentum più alto, quindi viene comprato "a inizio mese" con il senno di poi.</p>
+<p>Quanto pesa questa riga? Dipende da strategia e dati, quindi non c'è un numero universale. Nel nostro <a href="https://lollo3rd.gumroad.com/l/walk-forward-momentum-python">notebook di walk-forward analysis sul momentum 12-1</a>, su dodici ETF dal 2004, i due backtest identici tranne lo shift danno uno Sharpe di 0,82 contro 1,57. Quasi il doppio, con lo stesso codice e gli stessi dati.</p>
+<h3>Il test di causalità: alterare il futuro e vedere se il passato cambia</h3>
+<p>Leggere il codice riga per riga funziona finché il codice è corto. Quando il segnale passa per resample, rolling, merge e funzioni scritte mesi fa, serve un controllo meccanico.</p>
+<p>L'idea è semplice: <strong>se stravolgo i prezzi dalla data t in avanti, nulla di ciò che viene applicato fino alla data t deve cambiare</strong>. Il rendimento del periodo t cambierà, ovviamente, ma il peso con cui lo prendi no: quel peso doveva essere deciso prima.</p>
+<p>```python<br>import pandas as pd</p>
+<p>def segnale_applicato(prezzi):<br>"""Restituisce, per ogni riga t, il segnale usato per il rendimento di t."""<br>momentum = prezzi / prezzi.shift(12) - 1<br>return momentum.shift(1)</p>
+<p>def test_causalita(funzione, prezzi, t=100, fattore=3.0):<br>originale = funzione(prezzi)<br>alterati = prezzi.copy()<br>alterati.iloc[t:] = alterati.iloc[t:] * fattore   # stravolgo il futuro da t in poi<br>ricalcolato = funzione(alterati)<br># Tutto quello che viene applicato fino alla riga t inclusa deve restare identico<br>pd.testing.assert_frame_equal(originale.iloc[: t + 1], ricalcolato.iloc[: t + 1])</p>
+<p>test_causalita(segnale_applicato, prezzi)   # passa<br>```</p>
+<p>Se togli <code>.shift(1)</code> dalla funzione, il test fallisce: alla riga t il segnale usa <code>prezzi.iloc[t]</code>, che è stato moltiplicato per tre.</p>
+<p>Tre dettagli che rendono il test utile davvero:</p>
+<ul><li><strong>Testa il segnale, non i pesi.</strong> Un ranking può restare uguale per caso anche dopo l'alterazione, e allora il test passerebbe con un bug dentro. Il segnale continuo cambia sempre se usa il dato sbagliato.</li><li><strong>Provalo su più valori di t</strong>, per esempio all'inizio, a metà e verso la fine del campione: alcune finestre rolling si comportano diversamente ai bordi.</li><li><strong>Non fidarti delle convenzioni, fidati del test.</strong> Il momentum 12-1 salta per costruzione l'ultimo mese: a seconda di come lo scrivi (<code>prezzi.shift(1) / prezzi.shift(12)</code> oppure con uno shift applicato dopo), la stessa riga senza ulteriore shift può essere corretta o sbagliata. Discuterne in astratto è facile sbagliare; il test risponde in un secondo.</li></ul>
+<h3>Le sei fonti di look-ahead più comuni nei notebook Python</h3>
+<p>Lo shift mancante è il caso da manuale. Questi sono quelli che sfuggono anche a chi lo conosce.</p>
+<p><strong>1. <code>bfill()</code> e <code>fillna(method="bfill")</code>.</strong> Riempire un buco con il valore <em>successivo</em> è, per definizione, usare il futuro. Succede spesso quando si allineano ETF con storici di lunghezza diversa. Se devi riempire, usa <code>ffill()</code> e accetta i valori mancanti all'inizio.</p>
+<p><strong>2. Normalizzazione su tutto il campione.</strong> <code>(x - x.mean()) / x.std()</code> o uno <code>StandardScaler().fit(X)</code> su tutto lo storico usano media e deviazione standard del futuro per trasformare i dati del passato. La versione causale è <code>x.expanding().mean()</code> o una finestra <code>rolling</code>, sempre seguita dallo shift corretto.</p>
+<p><strong>3. Parametri scelti su tutto lo storico.</strong> Se provi finestre di 6, 9 e 12 mesi e tieni la migliore guardando l'intero periodo, quel parametro "sa" come è andata a finire. È il motivo per cui esiste la walk-forward analysis: scegli il parametro solo sui dati fino a t, lo applichi da t in avanti, poi sposti la finestra.</p>
+<p><strong>4. <code>resample</code> con l'etichetta sbagliata.</strong> Con dati giornalieri, <code>resample("ME").last()</code> mette il prezzo dell'ultimo giorno sull'etichetta di fine mese. Se poi fai un merge con un altro DataFrame etichettato a inizio mese, lo stesso valore può finire un mese prima di quando era disponibile. Controlla sempre l'etichetta di ogni serie prima di un <code>join</code>.</p>
+<p><strong>5. Universo scelto oggi.</strong> Prendere "gli ETF che esistono oggi" esclude quelli chiusi nel frattempo, che di solito sono andati male. Non è look-ahead nel senso stretto dello shift, ma è informazione futura usata per costruire il passato (survivorship bias), e gonfia i risultati nello stesso modo.</p>
+<p><strong>6. Dati rivisti.</strong> Alcuni dati economici e alcune serie aggiustate vengono ricalcolate dopo la pubblicazione. Se usi la serie scaricata oggi per un segnale del 2010, stai usando una versione che nel 2010 non esisteva. Per prezzi di ETF il problema è minore; per dati macro o fondamentali è centrale.</p>
+<h3>Dopo il look-ahead: il problema dei troppi tentativi</h3>
+<p>Un backtest pulito dal look-ahead può ancora mentire, in un modo più sottile. Se provi 36 combinazioni di parametri e tieni la migliore, il suo Sharpe è il massimo di 36 estrazioni rumorose, e il massimo di tante estrazioni è sempre alto anche quando nessuna strategia ha un vantaggio reale.</p>
+<p>Questo è il data snooping, e si misura con test fatti apposta: il Reality Check di White e il test SPA di Hansen mettono <em>tutte</em> le varianti provate dentro lo stesso test, comprese le peggiori, e chiedono se la migliore batte il benchmark tenendo conto di quanti tentativi hai fatto. Il Deflated Sharpe Ratio di Bailey e López de Prado corregge lo Sharpe per il numero di prove.</p>
+<p>Attenzione però a quale domanda stai facendo. Il Deflated Sharpe chiede "questo Sharpe è significativamente sopra zero?"; lo SPA, con il buy &amp; hold come benchmark, chiede "questa strategia batte il semplice comprare e tenere?". Sono domande diverse, e possono dare risposte opposte sullo stesso backtest. Nel notebook citato sopra succede proprio questo: Deflated Sharpe vicino a 1, p-value dello SPA a 0,91. La migliore delle 36 varianti ha uno Sharpe credibilmente positivo, ma non c'è evidenza che batta il buy &amp; hold.</p>
+<h3>Checklist minima prima di fidarti di un backtest</h3>
+<ul><li>Ogni segnale ha una data di disponibilità esplicita, scritta nel codice o in un commento.</li><li>Il test di causalità passa per il segnale applicato, su almeno tre valori di t.</li><li>Nessun <code>bfill</code>, nessuna statistica calcolata su tutto il campione.</li><li>I parametri sono scelti solo sui dati precedenti al periodo in cui vengono usati.</li><li>L'universo di titoli è quello disponibile a ogni data, non quello di oggi.</li><li>Il numero totale di varianti provate è annotato e corretto con un test adeguato.</li><li>Il benchmark è quello giusto per la domanda: zero, tasso privo di rischio o buy &amp; hold.</li></ul>
+<p>Se il tuo backtest supera tutti questi punti e resta interessante, hai qualcosa da studiare. Se non li supera, hai risparmiato soldi.</p>
+<p>---</p>
+<p><em>Se vuoi vedere tutto questo applicato dall'inizio alla fine su un caso reale (notebook già eseguito, dati offline, test SPA e Deflated Sharpe implementati e una lista di controllo in 18 punti) trovi il <a href="https://lollo3rd.gumroad.com/l/walk-forward-momentum-python">notebook completo su Gumroad</a>. Non contiene strategie da copiare: mostra come capire se una strategia regge.</em></p>
+<footer class="muted"><a href="https://lollo3rd.github.io/gimso/privacy.html">Privacy</a></footer>
+</main>
+</body>
+</html>

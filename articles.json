@@ -54,5 +54,12 @@
   "description": "Most tutorials on the efficient frontier stop at the theory, or hand you a finished chart without showing the cells behind it. This one goes the other way…",
   "date": "2026-12-12",
   "url": "https://lollo3rd.github.io/gimso/articles/how-to-build-an-efficient-frontier-in-excel-with-solver-a-worked-3.html"
+ },
+ {
+  "slug": "look-ahead-bias-nei-backtest-in-python-come-trovarlo-con-un-test-di-10",
+  "title": "Look-ahead bias nei backtest in Python: come trovarlo con un test di 10 righe",
+  "description": "Un backtest con look-ahead bias non dà errori. Gira, produce un grafico che sale, uno Sharpe ratio rispettabile e nessun avviso. Il problema è proprio que…",
+  "date": "2026-12-12",
+  "url": "https://lollo3rd.github.io/gimso/articles/look-ahead-bias-nei-backtest-in-python-come-trovarlo-con-un-test-di-10.html"
  }
 ]
