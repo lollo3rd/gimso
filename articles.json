@@ -82,5 +82,12 @@
   "description": "Many trading and market-making firms put a timed arithmetic test early in the selection process. The format candidates report most often is short and brut…",
   "date": "2026-12-16",
   "url": "https://lollo3rd.github.io/gimso/articles/how-to-prepare-for-the-timed-mental-math-test-in-trading-interviews.html"
+ },
+ {
+  "slug": "come-calcolare-il-taeg-di-un-mutuo-in-excel-e-confrontare-due-offerte",
+  "title": "Come calcolare il TAEG di un mutuo in Excel e confrontare due offerte",
+  "description": "Per calcolare il TAEG di un mutuo a rata costante in Excel basta una formula:",
+  "date": "2026-12-28",
+  "url": "https://lollo3rd.github.io/gimso/articles/come-calcolare-il-taeg-di-un-mutuo-in-excel-e-confrontare-due-offerte.html"
  }
 ]
